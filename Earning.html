@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizCash Pro — Play Daily Quiz &amp; Earn Rewards</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'float-slow': 'floatSlow 6s ease-in-out infinite',
+                        'pulse-glow': 'pulseGlow 2.2s ease-in-out infinite',
+                        'slide-up': 'slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        floatSlow: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        },
+                        pulseGlow: {
+                            '0%, 100%': { boxShadow: '0 0 0 0 rgba(16, 185, 129, 0.35)' },
+                            '50%': { boxShadow: '0 0 22px 4px rgba(16, 185, 129, 0.22)' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(12px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        /* Custom visual styling & smooth surface effects */
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: #070b14;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .bg-mesh {
+            background-image:
+                radial-gradient(at 12% 10%, rgba(16, 185, 129, 0.16) 0px, transparent 45%),
+                radial-gradient(at 88% 14%, rgba(59, 130, 246, 0.14) 0px, transparent 45%),
+                radial-gradient(at 50% 92%, rgba(245, 158, 11, 0.1) 0px, transparent 50%);
+        }
+
+        .glass-card {
+            background: rgba(17, 24, 39, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+
+        .glass-subtle {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .option-card {
+            transition: transform 0.16s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .option-card:hover:not(:disabled) {
+            transform: translateY(-2px);
+            border-color: rgba(16, 185, 129, 0.55);
+            background-color: rgba(16, 185, 129, 0.08);
+        }
+
+        .tab-enter {
+            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b1120;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-mesh min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- Toast Notification Container (Replaces alert/confirm) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+    <!-- Google Account Chooser Modal -->
+    <div id="google-chooser-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm glass-card rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-700/80 space-y-4 tab-enter">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.54-1.14 2.85-2.4 3.72v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.22z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                    </svg>
+                    <span class="text-sm font-extrabold text-white">Choose a Google Account</span>
+                </div>
+                <button type="button" onclick="closeGoogleChooser()" class="text-slate-400 hover:text-white text-xs font-bold px-2 py-1 rounded-lg hover:bg-slate-800 transition">
+                    ✕
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-400">
+                to continue to <span class="text-emerald-400 font-bold">QuizCash Pro</span>
+            </p>
+
+            <!-- Preset Google Accounts -->
+            <div class="space-y-2">
+                <button type="button" onclick="completeGoogleSignIn('Aarav Sharma', 'aarav.sharma@gmail.com')" class="w-full p-3 rounded-2xl glass-subtle hover:border-sky-400/60 hover:bg-slate-800/80 flex items-center gap-3 text-left transition">
+                    <div class="w-9 h-9 rounded-full bg-sky-500 text-slate-950 font-black text-sm flex items-center justify-center shrink-0">A</div>
+                    <div class="min-w-0">
+                        <p class="text-xs sm:text-sm font-bold text-white truncate">Aarav Sharma</p>
+                        <p class="text-[11px] text-slate-400 truncate">aarav.sharma@gmail.com</p>
+                    </div>
+                </button>
+
+                <button type="button" onclick="completeGoogleSignIn('Riya Verma', 'riya.verma24@gmail.com')" class="w-full p-3 rounded-2xl glass-subtle hover:border-sky-400/60 hover:bg-slate-800/80 flex items-center gap-3 text-left transition">
+                    <div class="w-9 h-9 rounded-full bg-emerald-500 text-slate-950 font-black text-sm flex items-center justify-center shrink-0">R</div>
+                    <div class="min-w-0">
+                        <p class="text-xs sm:text-sm font-bold text-white truncate">Riya Verma</p>
+                        <p class="text-[11px] text-slate-400 truncate">riya.verma24@gmail.com</p>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Use Another Google Account -->
+            <form onsubmit="handleCustomGoogleSignIn(event)" class="pt-2 border-t border-slate-800 space-y-2.5">
+                <p class="text-[11px] font-bold text-slate-300">Use another Google account</p>
+                <input type="text" id="google-custom-name" placeholder="Your Name (optional)" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-sky-400">
+                <input type="email" id="google-custom-email" required placeholder="name@gmail.com" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-sky-400">
+                <button type="submit" class="w-full py-2.5 rounded-full bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs transition active:scale-[0.99]">
+                    Continue with Google
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: AUTHENTICATION & REGISTRATION SCREEN                        -->
+    <!-- ===================================================================== -->
+    <section id="auth-screen" class="flex-1 flex items-center justify-center px-4 py-8">
+        <div class="w-full max-w-md glass-card rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+            <!-- Decorative Top Accent -->
+            <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-400"></div>
+
+            <!-- Brand Header -->
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-gray-950 font-black text-2xl shadow-lg shadow-emerald-500/25 mb-3 animate-float-slow">
+                    Q₹
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                    QuizCash <span class="text-emerald-400">Pro</span>
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                    Daily Quiz (+₹1/Right) • Daily Check-in (+₹5) • Add Money (+₹15 Bonus)
+                </p>
+            </div>
+
+            <!-- Auth Mode Switcher Tabs -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-900/90 border border-slate-800 mb-4">
+                <button type="button" id="tab-login-btn" onclick="setAuthMode('login')" class="py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 text-slate-950 transition">
+                    Login
+                </button>
+                <button type="button" id="tab-register-btn" onclick="setAuthMode('register')" class="py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-400 hover:text-white transition">
+                    Register
+                </button>
+            </div>
+
+            <!-- Registration & Login Form -->
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+                <div id="register-name-field" class="hidden">
+                    <label for="auth-fullname" class="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+                    <input type="text" id="auth-fullname" placeholder="Enter your full name" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-emerald-400 transition">
+                </div>
+
+                <div>
+                    <label for="auth-contact" class="block text-xs font-semibold text-slate-300 mb-1">Email or Phone Number</label>
+                    <input type="text" id="auth-contact" required oninput="enforceTenDigitPhone(this)" placeholder="you@example.com or 9876543210" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-emerald-400 transition">
+                </div>
+
+                <div>
+                    <label for="auth-password" class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+                    <input type="password" id="auth-password" required minlength="4" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-emerald-400 transition">
+                </div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full mt-2 py-3 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-500 hover:to-teal-600 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition active:scale-[0.99]">
+                    Login to QuizCash Pro
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: MAIN APPLICATION & DASHBOARD                                -->
+    <!-- ===================================================================== -->
+    <div id="app-screen" class="hidden flex-1 flex flex-col">
+        <!-- Top Navigation & Wallet Bar -->
+        <header class="sticky top-0 z-30 glass-card border-b border-slate-800/80">
+            <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <!-- Brand + User Badge -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 font-black text-lg flex items-center justify-center shadow">
+                        Q₹
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-base sm:text-lg text-white">QuizCash <span class="text-emerald-400">Pro</span></span>
+                            <span id="user-provider-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                Member
+                            </span>
+                        </div>
+                        <p id="user-display-name" class="text-xs text-slate-400 truncate max-w-[180px] sm:max-w-xs">Player</p>
+                    </div>
+                </div>
+
+                <!-- Daily Check-in (+₹5), Share Link & Logout -->
+                <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+                    <button type="button" id="checkin-btn" onclick="handleDailyCheckin()" class="px-3.5 py-2 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md shadow-amber-500/20 flex items-center gap-1.5 transition active:scale-95">
+                        <span>🎁</span>
+                        <span id="checkin-btn-text">Daily Check-in (+₹5)</span>
+                    </button>
+
+                    <button type="button" onclick="copyPhoneShareLink()" title="Copy Phone Link" class="px-3 py-2 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 text-xs font-bold transition">
+                        📱 Share Link
+                    </button>
+
+                    <button type="button" onclick="handleLogout()" title="Logout" class="px-3 py-2 rounded-full glass-subtle hover:bg-rose-500/15 hover:border-rose-500/40 hover:text-rose-300 text-slate-300 text-xs font-semibold transition">
+                        Logout
+                    </button>
+                </div>
+            </div>
+
+            <!-- Live Dashboard Metrics Strip -->
+            <div class="border-t border-slate-800/70 bg-slate-950/50">
+                <div class="max-w-6xl mx-auto px-4 py-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <!-- Wallet Balance -->
+                    <div class="glass-subtle rounded-2xl px-3.5 py-2 flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] text-slate-400 font-medium">Wallet Balance</p>
+                            <p id="stat-balance" class="text-base sm:text-lg font-black text-emerald-400">₹0.00</p>
+                        </div>
+                        <span class="text-xl">💰</span>
+                    </div>
+
+                    <!-- Total Added Money -->
+                    <div class="glass-subtle rounded-2xl px-3.5 py-2 flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] text-slate-400 font-medium">Total Added</p>
+                            <p id="stat-added" class="text-base sm:text-lg font-black text-sky-400">₹0</p>
+                        </div>
+                        <span class="text-xl">📥</span>
+                    </div>
+
+                    <!-- Right Answers -->
+                    <div class="glass-subtle rounded-2xl px-3.5 py-2 flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] text-slate-400 font-medium">Right Answers (+₹1)</p>
+                            <p id="stat-right" class="text-base sm:text-lg font-black text-emerald-300">0</p>
+                        </div>
+                        <span class="text-xl">✅</span>
+                    </div>
+
+                    <!-- Wrong Answers -->
+                    <div class="glass-subtle rounded-2xl px-3.5 py-2 flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] text-slate-400 font-medium">Wrong Answers</p>
+                            <p id="stat-wrong" class="text-base sm:text-lg font-black text-rose-400">0</p>
+                        </div>
+                        <span class="text-xl">❌</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Primary Navigation Tabs -->
+            <nav class="max-w-6xl mx-auto px-4 py-2">
+                <div class="grid grid-cols-4 gap-1.5 sm:gap-2 p-1 rounded-2xl bg-slate-900/90 border border-slate-800">
+                    <button type="button" id="nav-quiz" onclick="switchTab('quiz')" class="nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-emerald-500 text-slate-950 shadow transition">
+                        <span>🎯</span>
+                        <span>Daily Quiz</span>
+                    </button>
+                    <button type="button" id="nav-add-money" onclick="switchTab('add-money')" class="nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition">
+                        <span>➕</span>
+                        <span>Add Money</span>
+                    </button>
+                    <button type="button" id="nav-withdraw" onclick="switchTab('withdraw')" class="nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition">
+                        <span>🏦</span>
+                        <span>Withdraw</span>
+                    </button>
+                    <button type="button" id="nav-history" onclick="switchTab('history')" class="nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition">
+                        <span>📜</span>
+                        <span>History</span>
+                    </button>
+                </div>
+            </nav>
+        </header>
+
+        <!-- Main Tab Content Container -->
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+            <!-- =============================================================== -->
+            <!-- TAB 1: DAILY QUIZ PAGE (+₹1/RIGHT & WRONG ANSWER COUNTER)     -->
+            <!-- =============================================================== -->
+            <section id="tab-quiz" class="tab-enter space-y-6">
+                <div class="glass-card rounded-3xl p-5 sm:p-8">
+                    <!-- Quiz Header & Progress -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-slate-800">
+                        <div>
+                            <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold mb-1.5">
+                                🎯 Daily Fresh Question Set • +₹1 Per Right Answer
+                            </span>
+                            <h2 id="quiz-date-heading" class="text-xl sm:text-2xl font-black text-white">Today's Quiz</h2>
+                            <p id="quiz-progress-text" class="text-xs sm:text-sm text-slate-400 mt-0.5">Question 1 of 10</p>
+                        </div>
+
+                        <!-- Live Right / Wrong Pills -->
+                        <div class="flex items-center gap-2.5">
+                            <div class="px-3.5 py-2 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center">
+                                <span class="block text-[10px] uppercase font-bold text-emerald-300">Right</span>
+                                <span id="quiz-live-right" class="text-base font-black text-emerald-400">0</span>
+                            </div>
+                            <div class="px-3.5 py-2 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center">
+                                <span class="block text-[10px] uppercase font-bold text-rose-300">Wrong</span>
+                                <span id="quiz-live-wrong" class="text-base font-black text-rose-400">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden mt-4 mb-6">
+                        <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all duration-300" style="width: 10%;"></div>
+                    </div>
+
+                    <!-- Active Question Container -->
+                    <div id="quiz-question-box" class="space-y-5">
+                        <div class="p-4 sm:p-5 rounded-2xl glass-subtle">
+                            <span id="quiz-category-tag" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 mb-2">
+                                General Knowledge
+                            </span>
+                            <h3 id="quiz-question-text" class="text-base sm:text-xl font-extrabold text-white leading-snug">
+                                Loading today's question...
+                            </h3>
+                        </div>
+
+                        <div id="quiz-options-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+                        <div id="quiz-feedback-bar" class="hidden p-4 rounded-2xl border text-xs sm:text-sm font-semibold"></div>
+
+                        <div class="flex items-center justify-between pt-2">
+                            <span id="quiz-earned-today-label" class="text-xs text-slate-400">
+                                Earned from today's quiz: <strong class="text-emerald-400">₹0</strong>
+                            </span>
+                            <button type="button" id="quiz-next-btn" onclick="handleNextQuestion()" disabled class="px-5 py-2.5 rounded-full bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+                                Next Question →
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quiz Summary Box (Shown when all daily questions are answered) -->
+                    <div id="quiz-completed-box" class="hidden text-center py-6 space-y-4">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-3xl">
+                            🏆
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-black text-white">Today's Quiz Completed!</h3>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                                Come back tomorrow for a brand-new set of daily questions.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto">
+                            <div class="p-3.5 rounded-2xl glass-subtle">
+                                <span class="block text-[11px] text-slate-400">Right</span>
+                                <span id="summary-right-count" class="text-lg font-black text-emerald-400">0</span>
+                            </div>
+                            <div class="p-3.5 rounded-2xl glass-subtle">
+                                <span class="block text-[11px] text-slate-400">Wrong</span>
+                                <span id="summary-wrong-count" class="text-lg font-black text-rose-400">0</span>
+                            </div>
+                            <div class="p-3.5 rounded-2xl glass-subtle">
+                                <span class="block text-[11px] text-slate-400">Earned</span>
+                                <span id="summary-earned-amt" class="text-lg font-black text-amber-300">₹0</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 flex flex-wrap justify-center gap-3">
+                            <button type="button" onclick="switchTab('withdraw')" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-xs sm:text-sm">
+                                Check Withdraw Status →
+                            </button>
+                            <button type="button" onclick="switchTab('add-money')" class="px-5 py-2.5 rounded-full glass-subtle hover:border-emerald-400/50 text-white font-bold text-xs sm:text-sm">
+                                Add Money (+₹15 Bonus)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- TAB 2: ADD MONEY PAGE (950654517g@slc + ₹15 BONUS)              -->
+            <!-- =============================================================== -->
+            <section id="tab-add-money" class="hidden tab-enter space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Left: Payment ID & Bonus Details -->
+                    <div class="lg:col-span-6 glass-card rounded-3xl p-6 space-y-5">
+                        <div>
+                            <span class="inline-block px-3 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 text-xs font-bold mb-2">
+                                🎁 Instant +₹15 Bonus On Every Add Money
+                            </span>
+                            <h3 class="text-xl sm:text-2xl font-black text-white">Add Money via Payment ID</h3>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                                Send payment to the ID below and get <span class="text-emerald-400 font-bold">+₹15 extra bonus</span> automatically credited with your deposit.
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl glass-subtle space-y-2">
+                            <span class="block text-[11px] uppercase tracking-wider font-bold text-slate-400">Official Payment ID</span>
+                            <div class="flex items-center justify-between gap-3">
+                                <span id="payment-id-display" class="text-base sm:text-lg font-black text-emerald-300 break-all select-all">
+                                    950654517g@slc
+                                </span>
+                                <button type="button" onclick="copyPaymentId()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shrink-0 transition active:scale-95">
+                                    Copy ID
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-1.5 text-xs sm:text-sm">
+                            <p class="font-bold text-emerald-300">✨ Why Add Money?</p>
+                            <p class="text-slate-300">• Har deposit par turant <strong class="text-white">+₹15 bonus</strong> milta hai.</p>
+                            <p class="text-slate-300">• Paise add karne ke baad aur ₹200+ balance hone par <strong class="text-white">Withdraw</strong> unlock hota hai.</p>
+                        </div>
+                    </div>
+
+                    <!-- Right: Add Money Form & Live Credit Calculator -->
+                    <div class="lg:col-span-6 glass-card rounded-3xl p-6">
+                        <h3 class="text-xl font-black text-white mb-1">Confirm Deposit</h3>
+                        <p class="text-xs text-slate-400 mb-4">Enter amount to preview your +₹15 bonus credit</p>
+
+                        <!-- Quick Amount Buttons -->
+                        <div class="grid grid-cols-4 gap-2 mb-4">
+                            <button type="button" onclick="setDepositAmount(50)" class="py-2 rounded-xl glass-subtle hover:border-emerald-400/50 text-xs font-extrabold text-white transition">
+                                ₹50
+                            </button>
+                            <button type="button" onclick="setDepositAmount(100)" class="py-2 rounded-xl glass-subtle hover:border-emerald-400/50 text-xs font-extrabold text-white transition">
+                                ₹100
+                            </button>
+                            <button type="button" onclick="setDepositAmount(200)" class="py-2 rounded-xl glass-subtle hover:border-emerald-400/50 text-xs font-extrabold text-white transition">
+                                ₹200
+                            </button>
+                            <button type="button" onclick="setDepositAmount(500)" class="py-2 rounded-xl glass-subtle hover:border-emerald-400/50 text-xs font-extrabold text-white transition">
+                                ₹500
+                            </button>
+                        </div>
+
+                        <form onsubmit="handleAddMoneySubmit(event)" class="space-y-4">
+                            <div>
+                                <label for="deposit-amount-input" class="block text-xs font-semibold text-slate-300 mb-1.5">Deposit Amount (₹)</label>
+                                <input type="number" id="deposit-amount-input" min="1" step="1" required oninput="updateDepositCalculator()" placeholder="Enter amount (e.g. 50)" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold text-base focus:outline-none focus:border-emerald-400">
+                            </div>
+
+                            <div>
+                                <label for="deposit-ref-input" class="block text-xs font-semibold text-slate-300 mb-1.5">UTR / Transaction Reference</label>
+                                <input type="text" id="deposit-ref-input" required placeholder="Enter UTR number" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-400">
+                            </div>
+
+                            <div class="p-4 rounded-2xl glass-subtle flex items-center justify-between">
+                                <div>
+                                    <span class="block text-xs text-slate-400">Total Wallet Credit (Includes +₹15 Bonus)</span>
+                                    <span class="text-[11px] text-emerald-300 font-semibold">Instant bonus applied</span>
+                                </div>
+                                <span id="deposit-total-preview" class="text-xl font-black text-emerald-400">₹0</span>
+                            </div>
+
+                            <button type="submit" class="w-full py-3.5 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-500 hover:to-teal-600 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition active:scale-[0.99]">
+                                Add Money &amp; Claim +₹15 Bonus
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- TAB 3: WITHDRAW PAGE (MIN ₹200 + ADD MONEY UNLOCK)            -->
+            <!-- =============================================================== -->
+            <section id="tab-withdraw" class="hidden tab-enter space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Left: Unlock Checklist & Progress Bars -->
+                    <div class="lg:col-span-6 glass-card rounded-3xl p-6 space-y-5">
+                        <div>
+                            <span class="inline-block px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-bold mb-2">
+                                🔒 Dual Unlock Requirement
+                            </span>
+                            <h3 class="text-xl sm:text-2xl font-black text-white">Withdrawal Eligibility</h3>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                                Minimum withdrawal is <span class="text-white font-bold">₹200</span> and unlocks ONLY when you have <span class="text-emerald-400 font-bold">added money</span> and reached <span class="text-emerald-400 font-bold">₹200+ balance</span>.
+                            </p>
+                        </div>
+
+                        <!-- Condition 1: Add Money Required -->
+                        <div id="cond-deposit-card" class="p-4 rounded-2xl glass-subtle space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span id="cond-deposit-icon" class="text-lg">⏳</span>
+                                    <span class="font-bold text-sm text-white">1. Add Money to Account</span>
+                                </div>
+                                <span id="cond-deposit-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">
+                                    Locked
+                                </span>
+                            </div>
+                            <div class="flex justify-between text-xs text-slate-400">
+                                <span id="cond-deposit-text">Total Added: ₹0 (Paise add karna zaroori hai)</span>
+                                <span id="cond-deposit-pct" class="font-bold text-slate-300">0%</span>
+                            </div>
+                            <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                                <div id="cond-deposit-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Condition 2: At least ₹200 Wallet Balance -->
+                        <div id="cond-balance-card" class="p-4 rounded-2xl glass-subtle space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span id="cond-balance-icon" class="text-lg">⏳</span>
+                                    <span class="font-bold text-sm text-white">2. Reach at least ₹200 Wallet Balance</span>
+                                </div>
+                                <span id="cond-balance-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300">
+                                    Locked
+                                </span>
+                            </div>
+                            <div class="flex justify-between text-xs text-slate-400">
+                                <span id="cond-balance-text">Balance: ₹0.00 / ₹200.00 required</span>
+                                <span id="cond-balance-pct" class="font-bold text-slate-300">0%</span>
+                            </div>
+                            <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                                <div id="cond-balance-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Shortcut Action -->
+                        <div class="pt-1 flex flex-wrap gap-2.5">
+                            <button type="button" onclick="switchTab('add-money')" class="px-4 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 font-bold text-xs transition">
+                                + Add Money (+₹15 Bonus)
+                            </button>
+                            <button type="button" onclick="switchTab('quiz')" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold text-xs transition">
+                                🎯 Play Daily Quiz (+₹1/Right)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right: Withdrawal Request Form -->
+                    <div class="lg:col-span-6 glass-card rounded-3xl p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="text-xl font-black text-white">Withdraw Funds</h3>
+                                    <p class="text-xs text-slate-400">Minimum withdrawal: <span class="text-emerald-400 font-bold">₹200</span></p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="block text-[11px] text-slate-400">Available Balance</span>
+                                    <span id="withdraw-available-balance" class="text-lg font-black text-emerald-400">₹0.00</span>
+                                </div>
+                            </div>
+
+                            <!-- Lock Banner (Shown when not eligible) -->
+                            <div id="withdraw-lock-banner" class="mb-4 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 leading-relaxed">
+                                <strong class="block text-rose-300 text-sm mb-0.5">🚫 Withdrawal Currently Locked</strong>
+                                <span id="withdraw-lock-reason">Add money first and reach at least ₹200 wallet balance to unlock withdrawals.</span>
+                            </div>
+
+                            <!-- Unlocked Banner (Shown when eligible) -->
+                            <div id="withdraw-unlock-banner" class="hidden mb-4 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200">
+                                <strong class="block text-emerald-300 text-sm mb-0.5">✅ Withdrawal Unlocked!</strong>
+                                You have added money and your wallet balance is ₹200 or more. Enter your details below to withdraw.
+                            </div>
+
+                            <form onsubmit="handleWithdrawSubmit(event)" class="space-y-4">
+                                <div>
+                                    <label for="withdraw-method" class="block text-xs font-semibold text-slate-300 mb-1.5">Payout Method</label>
+                                    <select id="withdraw-method" onchange="handleWithdrawMethodChange()" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-400">
+                                        <option value="UPI">UPI Transfer (GPay / PhonePe / Paytm)</option>
+                                        <option value="Bank Transfer">Bank Account (IMPS / NEFT)</option>
+                                    </select>
+                                </div>
+
+                                <div id="withdraw-upi-field">
+                                    <label for="withdraw-upi-id" class="block text-xs font-semibold text-slate-300 mb-1.5">UPI ID</label>
+                                    <input type="text" id="withdraw-upi-id" placeholder="e.g. player@okicici" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-400">
+                                </div>
+
+                                <div id="withdraw-bank-fields" class="hidden space-y-3">
+                                    <div>
+                                        <label for="withdraw-account-number" class="block text-xs font-semibold text-slate-300 mb-1.5">Account Number</label>
+                                        <input type="text" id="withdraw-account-number" inputmode="numeric" placeholder="Enter bank account number" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-400">
+                                    </div>
+                                    <div>
+                                        <label for="withdraw-ifsc-code" class="block text-xs font-semibold text-slate-300 mb-1.5">IFSC Code</label>
+                                        <input type="text" id="withdraw-ifsc-code" maxlength="11" oninput="this.value = this.value.toUpperCase()" placeholder="e.g. SBIN0001234" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm uppercase focus:outline-none focus:border-emerald-400">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label for="withdraw-amount" class="block text-xs font-semibold text-slate-300 mb-1.5">Withdrawal Amount (₹) — Min ₹200</label>
+                                    <input type="number" id="withdraw-amount" min="200" step="1" placeholder="200" required class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold text-base focus:outline-none focus:border-emerald-400">
+                                </div>
+
+                                <button type="submit" id="withdraw-submit-btn" disabled class="w-full py-3.5 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 disabled:from-slate-700 disabled:to-slate-700 disabled:text-slate-400 text-slate-950 font-black text-sm sm:text-base shadow-lg transition">
+                                    Locked — Complete Requirements First
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- TAB 4: TRANSACTION & WITHDRAWAL HISTORY PAGE                    -->
+            <!-- =============================================================== -->
+            <section id="tab-history" class="hidden tab-enter space-y-6">
+                <div class="glass-card rounded-3xl p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h3 class="text-xl sm:text-2xl font-black text-white">Wallet &amp; Activity History</h3>
+                            <p class="text-xs sm:text-sm text-slate-400">All quiz rewards, daily check-ins, deposits, bonuses, and withdrawals</p>
+                        </div>
+                        <span id="history-count-badge" class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">
+                            0 Entries
+                        </span>
+                    </div>
+
+                    <div id="history-list" class="space-y-2.5"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION JAVASCRIPT                                                -->
+    <!-- ===================================================================== -->
+    <script>
+        // -------------------------------------------------------------------
+        // CORE STORAGE, SESSION & UI HELPERS
+        // -------------------------------------------------------------------
+        const STORAGE_USERS_KEY = 'quizcash_pro_users_v1';
+        const STORAGE_SESSION_KEY = 'quizcash_pro_session_v1';
+        const DEPOSIT_PAYMENT_ID = '950654517g@slc';
+        const REQUIRED_UTR_NUMBER = '9350654517';
+        const DEPOSIT_BONUS_AMOUNT = 15;
+        const DAILY_CHECKIN_REWARD = 5;
+        const QUIZ_REWARD_PER_RIGHT = 1;
+        const MIN_WITHDRAW_AMOUNT = 200;
+
+        let authMode = 'login';
+        let currentUser = null;
+        let todayQuestions = [];
+        let currentQuestionIndex = 0;
+        let currentQuestionAnswered = false;
+
+        function getTodayKey() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-400/50 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-400/50 text-rose-200',
+                info: 'bg-slate-900/95 border-sky-400/50 text-sky-200',
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold pointer-events-auto transition-all duration-300 ${styles[type] || styles.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+
+        function loadUsersMap() {
+            try {
+                const raw = localStorage.getItem(STORAGE_USERS_KEY);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return parsed && typeof parsed === 'object' ? parsed : {};
+            } catch (err) {
+                console.error('Failed to load users map:', err);
+                return {};
+            }
+        }
+
+        function enforceTenDigitPhone(inputEl) {
+            if (!inputEl) return;
+            const val = inputEl.value.trim();
+            if (!val.includes('@') && /^[+0-9\s-]*$/.test(val)) {
+                const digitsOnly = val.replace(/\D/g, '').slice(0, 10);
+                if (inputEl.value !== digitsOnly) {
+                    inputEl.value = digitsOnly;
+                }
+            }
+        }
+
+        function saveUsersMap(usersMap) {
+            try {
+                localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(usersMap));
+            } catch (err) {
+                console.error('Failed to save users map:', err);
+            }
+        }
+
+        function createUserProfile({ id, name, contact, provider = 'Account' }) {
+            return {
+                id,
+                name: name || 'Quiz Player',
+                contact: contact || '',
+                provider,
+                balance: 0,
+                totalDeposited: 0,
+                rightAnswers: 0,
+                wrongAnswers: 0,
+                lastCheckinDate: null,
+                dailyQuizState: {},
+                history: [
+                    {
+                        title: `Welcome to QuizCash Pro (${provider})`,
+                        amount: 0,
+                        type: 'info',
+                        time: new Date().toLocaleString(),
+                    },
+                ],
+            };
+        }
+
+        function persistCurrentUser() {
+            if (!currentUser) return;
+            const users = loadUsersMap();
+            users[currentUser.id] = currentUser;
+            saveUsersMap(users);
+            localStorage.setItem(STORAGE_SESSION_KEY, currentUser.id);
+            updateDashboardStats();
+        }
+
+        function logTransaction(title, amount, type = 'credit') {
+            if (!currentUser) return;
+            if (!Array.isArray(currentUser.history)) {
+                currentUser.history = [];
+            }
+            currentUser.history.unshift({
+                title,
+                amount: Number(amount) || 0,
+                type,
+                time: new Date().toLocaleString(),
+            });
+        }
+
+        function updateDashboardStats() {
+            if (!currentUser) return;
+
+            document.getElementById('user-display-name').textContent = currentUser.name;
+            document.getElementById('user-provider-badge').textContent = currentUser.provider;
+            document.getElementById('stat-balance').textContent = `₹${Number(currentUser.balance || 0).toFixed(2)}`;
+            document.getElementById('stat-added').textContent = `₹${Number(currentUser.totalDeposited || 0).toFixed(0)}`;
+            document.getElementById('stat-right').textContent = String(currentUser.rightAnswers || 0);
+            document.getElementById('stat-wrong').textContent = String(currentUser.wrongAnswers || 0);
+
+            const checkinBtn = document.getElementById('checkin-btn');
+            const checkinText = document.getElementById('checkin-btn-text');
+            const alreadyCheckedIn = currentUser.lastCheckinDate === getTodayKey();
+
+            if (checkinBtn && checkinText) {
+                checkinBtn.disabled = alreadyCheckedIn;
+                checkinText.textContent = alreadyCheckedIn ? 'Checked-in Today ✓' : `Daily Check-in (+₹${DAILY_CHECKIN_REWARD})`;
+            }
+        }
+
+        function launchMainApp() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            updateDashboardStats();
+            initDailyQuiz();
+            updateDepositCalculator();
+            switchTab('quiz');
+        }
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            const isRegister = mode === 'register';
+            document.getElementById('register-name-field').classList.toggle('hidden', !isRegister);
+            document.getElementById('auth-submit-btn').textContent = isRegister ? 'Create Account & Start' : 'Login to QuizCash Pro';
+
+            const loginBtn = document.getElementById('tab-login-btn');
+            const regBtn = document.getElementById('tab-register-btn');
+            if (isRegister) {
+                regBtn.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 text-slate-950 transition';
+                loginBtn.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-400 hover:text-white transition';
+            } else {
+                loginBtn.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 text-slate-950 transition';
+                regBtn.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-400 hover:text-white transition';
+            }
+        }
+
+        function handleSocialLogin(provider) {
+            if (provider === 'Google') {
+                const modal = document.getElementById('google-chooser-modal');
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    return;
+                }
+            }
+            const id = `social_${provider.toLowerCase()}_user`;
+            const users = loadUsersMap();
+            if (!users[id]) {
+                users[id] = createUserProfile({
+                    id,
+                    name: `${provider} Player`,
+                    contact: `connected via ${provider}`,
+                    provider,
+                });
+                saveUsersMap(users);
+            }
+            currentUser = users[id];
+            localStorage.setItem(STORAGE_SESSION_KEY, currentUser.id);
+            launchMainApp();
+            showToast(`Signed in directly with ${provider}!`, 'success');
+        }
+
+        function closeGoogleChooser() {
+            const modal = document.getElementById('google-chooser-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function completeGoogleSignIn(name, email) {
+            const cleanEmail = String(email || '').trim().toLowerCase();
+            const cleanName = String(name || '').trim() || cleanEmail.split('@')[0] || 'Google User';
+            const id = `google_${cleanEmail.replace(/[^a-z0-9]/g, '_')}`;
+            const users = loadUsersMap();
+
+            if (!users[id]) {
+                users[id] = createUserProfile({
+                    id,
+                    name: cleanName,
+                    contact: cleanEmail,
+                    provider: 'Google',
+                });
+                saveUsersMap(users);
+            } else {
+                users[id].name = cleanName;
+                users[id].contact = cleanEmail;
+                users[id].provider = 'Google';
+                saveUsersMap(users);
+            }
+
+            currentUser = users[id];
+            localStorage.setItem(STORAGE_SESSION_KEY, currentUser.id);
+            closeGoogleChooser();
+            launchMainApp();
+            showToast(`Signed in with Google (${cleanEmail})!`, 'success');
+        }
+
+        function handleCustomGoogleSignIn(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('google-custom-name');
+            const emailInput = document.getElementById('google-custom-email');
+            const email = (emailInput ? emailInput.value : '').trim();
+            if (!email) return;
+            const name = (nameInput ? nameInput.value : '').trim();
+            completeGoogleSignIn(name, email);
+            if (nameInput) nameInput.value = '';
+            if (emailInput) emailInput.value = '';
+        }
+
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            const fullNameInput = document.getElementById('auth-fullname');
+            const contactInput = document.getElementById('auth-contact');
+            enforceTenDigitPhone(contactInput);
+            const contact = contactInput.value.trim();
+            if (!contact) return;
+
+            const isEmail = contact.includes('@');
+            if (!isEmail) {
+                const digitsOnly = contact.replace(/\D/g, '');
+                if (digitsOnly.length !== 10) {
+                    showToast('Phone number 10 digits ka hona chahiye (max 10 digits).', 'error');
+                    return;
+                }
+            }
+
+            const normalizedId = `acct_${contact.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+            const users = loadUsersMap();
+
+            if (authMode === 'register') {
+                const displayName = (fullNameInput.value || '').trim() || contact.split('@')[0] || 'Quiz Player';
+                users[normalizedId] = createUserProfile({
+                    id: normalizedId,
+                    name: displayName,
+                    contact,
+                    provider: 'Registered',
+                });
+                saveUsersMap(users);
+                currentUser = users[normalizedId];
+                localStorage.setItem(STORAGE_SESSION_KEY, currentUser.id);
+                launchMainApp();
+                showToast('Registration successful! Welcome to QuizCash Pro.', 'success');
+            } else {
+                if (!users[normalizedId]) {
+                    users[normalizedId] = createUserProfile({
+                        id: normalizedId,
+                        name: contact.split('@')[0] || 'Quiz Player',
+                        contact,
+                        provider: 'Member',
+                    });
+                    saveUsersMap(users);
+                }
+                currentUser = users[normalizedId];
+                localStorage.setItem(STORAGE_SESSION_KEY, currentUser.id);
+                launchMainApp();
+                showToast(`Welcome back, ${currentUser.name}!`, 'success');
+            }
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem(STORAGE_SESSION_KEY);
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            showToast('Logged out successfully.', 'info');
+        }
+
+        function handleDailyCheckin() {
+            if (!currentUser) return;
+            const today = getTodayKey();
+            if (currentUser.lastCheckinDate === today) {
+                showToast('Aaj ka Daily Check-in (+₹5) already claim ho chuka hai!', 'info');
+                return;
+            }
+            currentUser.lastCheckinDate = today;
+            currentUser.balance = Number(currentUser.balance || 0) + DAILY_CHECKIN_REWARD;
+            logTransaction('Daily Check-in Reward', DAILY_CHECKIN_REWARD, 'credit');
+            persistCurrentUser();
+            showToast(`Daily Check-in successful! +₹${DAILY_CHECKIN_REWARD} added to wallet.`, 'success');
+        }
+
+        function switchTab(tabName) {
+            const tabs = ['quiz', 'add-money', 'withdraw', 'history'];
+            tabs.forEach((name) => {
+                const section = document.getElementById(`tab-${name}`);
+                const navBtn = document.getElementById(`nav-${name}`);
+                if (section) section.classList.toggle('hidden', name !== tabName);
+                if (navBtn) {
+                    navBtn.className = name === tabName
+                        ? 'nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-emerald-500 text-slate-950 shadow transition'
+                        : 'nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition';
+                }
+            });
+
+            if (tabName === 'add-money') updateDepositCalculator();
+            if (tabName === 'withdraw') {
+                handleWithdrawMethodChange();
+                renderWithdrawView();
+            }
+            if (tabName === 'history') renderHistoryView();
+        }
+
+        // -------------------------------------------------------------------
+        // DAILY QUIZ ENGINE (+₹1 PER RIGHT ANSWER & WRONG ANSWER TRACKING)
+        // -------------------------------------------------------------------
+        const QUESTION_BANK = [
+            { cat: 'General Knowledge', q: 'What is the capital city of India?', opts: ['Mumbai', 'New Delhi', 'Kolkata', 'Chennai'], ans: 1 },
+            { cat: 'Science', q: 'Which planet in our solar system is known as the Red Planet?', opts: ['Venus', 'Jupiter', 'Mars', 'Saturn'], ans: 2 },
+            { cat: 'Geography', q: 'Which is the longest river in India?', opts: ['Yamuna', 'Godavari', 'Ganga', 'Narmada'], ans: 2 },
+            { cat: 'Technology', q: 'What does HTML stand for?', opts: ['Hyper Text Markup Language', 'High Tech Machine Learning', 'Hyperlink Text Mode Logic', 'Home Tool Markup Link'], ans: 0 },
+            { cat: 'Math', q: 'What is 15 multiplied by 6?', opts: ['75', '85', '90', '95'], ans: 2 },
+            { cat: 'General Knowledge', q: 'Who is known as the Father of the Indian Constitution?', opts: ['Mahatma Gandhi', 'Dr. B. R. Ambedkar', 'Jawaharlal Nehru', 'Sardar Patel'], ans: 1 },
+            { cat: 'Science', q: 'What is the chemical symbol for water?', opts: ['O2', 'CO2', 'H2O', 'NaCl'], ans: 2 },
+            { cat: 'Sports', q: 'How many players are on a standard cricket fielding side on the field?', opts: ['9', '10', '11', '12'], ans: 2 },
+            { cat: 'Geography', q: 'Which ocean is the largest on Earth?', opts: ['Indian Ocean', 'Atlantic Ocean', 'Arctic Ocean', 'Pacific Ocean'], ans: 3 },
+            { cat: 'Technology', q: 'Which data structure follows Last-In, First-Out (LIFO)?', opts: ['Queue', 'Stack', 'Tree', 'Graph'], ans: 1 },
+            { cat: 'General Knowledge', q: 'Which festival is known as the Festival of Lights in India?', opts: ['Holi', 'Diwali', 'Pongal', 'Baisakhi'], ans: 1 },
+            { cat: 'Science', q: 'Which gas do plants absorb from the atmosphere for photosynthesis?', opts: ['Oxygen', 'Nitrogen', 'Carbon Dioxide', 'Helium'], ans: 2 },
+            { cat: 'Math', q: 'What is the square root of 144?', opts: ['11', '12', '13', '14'], ans: 1 },
+            { cat: 'Geography', q: 'Mount Everest is located in which mountain range?', opts: ['Andes', 'Alps', 'Himalayas', 'Rockies'], ans: 2 },
+        ];
+
+        function getDailyQuestions() {
+            const key = getTodayKey();
+            let seed = 0;
+            for (let i = 0; i < key.length; i++) {
+                seed = (seed * 31 + key.charCodeAt(i)) % 1000007;
+            }
+            const copy = [...QUESTION_BANK];
+            for (let i = copy.length - 1; i > 0; i--) {
+                seed = (seed * 1664525 + 1013904223) % 4294967296;
+                const j = seed % (i + 1);
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy.slice(0, 10);
+        }
+
+        function initDailyQuiz() {
+            if (!currentUser) return;
+            const today = getTodayKey();
+            todayQuestions = getDailyQuestions();
+
+            if (!currentUser.dailyQuizState || currentUser.dailyQuizState.date !== today) {
+                currentUser.dailyQuizState = {
+                    date: today,
+                    answered: {},
+                    todayRight: 0,
+                    todayWrong: 0,
+                    todayEarned: 0,
+                };
+                persistCurrentUser();
+            }
+
+            document.getElementById('quiz-date-heading').textContent = `Today's Quiz (${today})`;
+            const answeredCount = Object.keys(currentUser.dailyQuizState.answered).length;
+            currentQuestionIndex = Math.min(answeredCount, todayQuestions.length - 1);
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            if (!currentUser) return;
+            const state = currentUser.dailyQuizState;
+            const total = todayQuestions.length;
+            const answeredCount = Object.keys(state.answered).length;
+
+            document.getElementById('quiz-live-right').textContent = String(state.todayRight || 0);
+            document.getElementById('quiz-live-wrong').textContent = String(state.todayWrong || 0);
+            document.getElementById('quiz-earned-today-label').innerHTML =
+                `Earned from today's quiz: <strong class="text-emerald-400">₹${Number(state.todayEarned || 0).toFixed(0)}</strong>`;
+
+            const qBox = document.getElementById('quiz-question-box');
+            const doneBox = document.getElementById('quiz-completed-box');
+
+            if (answeredCount >= total) {
+                qBox.classList.add('hidden');
+                doneBox.classList.remove('hidden');
+                document.getElementById('quiz-progress-text').textContent = `Completed ${total} of ${total}`;
+                document.getElementById('quiz-progress-bar').style.width = '100%';
+                document.getElementById('summary-right-count').textContent = String(state.todayRight || 0);
+                document.getElementById('summary-wrong-count').textContent = String(state.todayWrong || 0);
+                document.getElementById('summary-earned-amt').textContent = `₹${Number(state.todayEarned || 0).toFixed(0)}`;
+                return;
+            }
+
+            qBox.classList.remove('hidden');
+            doneBox.classList.add('hidden');
+
+            const item = todayQuestions[currentQuestionIndex];
+            const prevChoice = state.answered[currentQuestionIndex];
+            currentQuestionAnswered = prevChoice !== undefined;
+
+            document.getElementById('quiz-progress-text').textContent = `Question ${currentQuestionIndex + 1} of ${total}`;
+            document.getElementById('quiz-progress-bar').style.width = `${Math.round(((currentQuestionIndex + 1) / total) * 100)}%`;
+            document.getElementById('quiz-category-tag').textContent = item.cat;
+            document.getElementById('quiz-question-text').textContent = item.q;
+
+            const optsContainer = document.getElementById('quiz-options-list');
+            const feedbackBar = document.getElementById('quiz-feedback-bar');
+            const nextBtn = document.getElementById('quiz-next-btn');
+
+            optsContainer.innerHTML = '';
+            item.opts.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.disabled = currentQuestionAnswered;
+                btn.className = 'option-card w-full text-left p-3.5 sm:p-4 rounded-2xl glass-subtle text-xs sm:text-sm font-bold text-white flex items-center justify-between gap-2';
+
+                if (currentQuestionAnswered) {
+                    if (idx === item.ans) {
+                        btn.className += ' !border-emerald-400 !bg-emerald-500/20 !text-emerald-200';
+                    } else if (idx === prevChoice && prevChoice !== item.ans) {
+                        btn.className += ' !border-rose-400 !bg-rose-500/20 !text-rose-200';
+                    }
+                }
+
+                btn.innerHTML = `<span>${String.fromCharCode(65 + idx)}. ${optText}</span>`;
+                btn.addEventListener('click', () => selectQuizOption(idx));
+                optsContainer.appendChild(btn);
+            });
+
+            if (currentQuestionAnswered) {
+                const isRight = prevChoice === item.ans;
+                feedbackBar.classList.remove('hidden');
+                feedbackBar.className = isRight
+                    ? 'p-4 rounded-2xl border bg-emerald-500/10 border-emerald-500/30 text-emerald-200 text-xs sm:text-sm font-semibold'
+                    : 'p-4 rounded-2xl border bg-rose-500/10 border-rose-500/30 text-rose-200 text-xs sm:text-sm font-semibold';
+                feedbackBar.textContent = isRight
+                    ? `Sahi Jawab! +₹${QUIZ_REWARD_PER_RIGHT} added to your wallet.`
+                    : `Galat Jawab! Sahi option "${item.opts[item.ans]}" tha.`;
+                nextBtn.disabled = false;
+                nextBtn.textContent = currentQuestionIndex === total - 1 ? 'View Today Summary →' : 'Next Question →';
+            } else {
+                feedbackBar.classList.add('hidden');
+                nextBtn.disabled = true;
+                nextBtn.textContent = 'Next Question →';
+            }
+        }
+
+        function selectQuizOption(selectedIdx) {
+            if (!currentUser || currentQuestionAnswered) return;
+            const item = todayQuestions[currentQuestionIndex];
+            const state = currentUser.dailyQuizState;
+
+            state.answered[currentQuestionIndex] = selectedIdx;
+            currentQuestionAnswered = true;
+
+            if (selectedIdx === item.ans) {
+                currentUser.rightAnswers = (currentUser.rightAnswers || 0) + 1;
+                state.todayRight = (state.todayRight || 0) + 1;
+                state.todayEarned = (state.todayEarned || 0) + QUIZ_REWARD_PER_RIGHT;
+                currentUser.balance = Number(currentUser.balance || 0) + QUIZ_REWARD_PER_RIGHT;
+                logTransaction(`Quiz Right Answer: ${item.q.slice(0, 32)}...`, QUIZ_REWARD_PER_RIGHT, 'credit');
+                showToast(`Sahi Jawab! +₹${QUIZ_REWARD_PER_RIGHT} wallet mein add hua.`, 'success');
+            } else {
+                currentUser.wrongAnswers = (currentUser.wrongAnswers || 0) + 1;
+                state.todayWrong = (state.todayWrong || 0) + 1;
+                showToast('Galat Jawab! Wrong answer count update ho gaya.', 'error');
+            }
+
+            persistCurrentUser();
+            renderQuizQuestion();
+        }
+
+        function handleNextQuestion() {
+            if (!currentQuestionAnswered) return;
+            if (currentQuestionIndex < todayQuestions.length - 1) {
+                currentQuestionIndex += 1;
+            } else {
+                currentQuestionIndex = todayQuestions.length;
+            }
+            renderQuizQuestion();
+        }
+
+        // -------------------------------------------------------------------
+        // ADD MONEY SECTION (950654517g@slc + ₹15 BONUS ON EVERY DEPOSIT)
+        // -------------------------------------------------------------------
+        function setDepositAmount(amt) {
+            const input = document.getElementById('deposit-amount-input');
+            if (input) {
+                input.value = amt;
+            }
+            updateDepositCalculator();
+        }
+
+        function copyPaymentId() {
+            const tempInput = document.createElement('input');
+            tempInput.value = DEPOSIT_PAYMENT_ID;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Payment ID ${DEPOSIT_PAYMENT_ID} copied!`, 'success');
+            } catch (err) {
+                showToast(`Pay to ID: ${DEPOSIT_PAYMENT_ID}`, 'info');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function updateDepositCalculator() {
+            const input = document.getElementById('deposit-amount-input');
+            const previewEl = document.getElementById('deposit-total-preview');
+            if (!input || !previewEl) return;
+
+            const rawVal = parseFloat(input.value);
+            const amt = isNaN(rawVal) || rawVal <= 0 ? 0 : rawVal;
+            const bonus = amt > 0 ? DEPOSIT_BONUS_AMOUNT : 0;
+            previewEl.textContent = `₹${(amt + bonus).toFixed(0)}`;
+        }
+
+        function handleAddMoneySubmit(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const amtInput = document.getElementById('deposit-amount-input');
+            const refInput = document.getElementById('deposit-ref-input');
+            const amount = parseFloat(amtInput.value);
+            const refId = (refInput ? refInput.value : '').trim();
+
+            if (refId !== REQUIRED_UTR_NUMBER) {
+                showToast('Sahi UTR number daalein: is UTR par paise add nahi honge.', 'error');
+                return;
+            }
+
+            if (isNaN(amount) || amount < 1) {
+                showToast('Please enter a valid deposit amount (min ₹1).', 'error');
+                return;
+            }
+
+            const totalCredit = amount + DEPOSIT_BONUS_AMOUNT;
+            currentUser.totalDeposited = Number(currentUser.totalDeposited || 0) + amount;
+            currentUser.balance = Number(currentUser.balance || 0) + totalCredit;
+
+            logTransaction(`Added Money via ${DEPOSIT_PAYMENT_ID} (Ref: ${refId})`, amount, 'credit');
+            logTransaction(`Add Money Bonus (+₹${DEPOSIT_BONUS_AMOUNT})`, DEPOSIT_BONUS_AMOUNT, 'credit');
+
+            amtInput.value = '';
+            if (refInput) refInput.value = '';
+            updateDepositCalculator();
+            persistCurrentUser();
+            renderWithdrawView();
+            renderHistoryView();
+
+            showToast(`₹${amount.toFixed(0)} added + ₹${DEPOSIT_BONUS_AMOUNT} bonus! Total ₹${totalCredit.toFixed(0)} credited.`, 'success');
+        }
+
+        // -------------------------------------------------------------------
+        // WITHDRAW PAGE (MIN ₹200 + ADD MONEY UNLOCK)
+        // -------------------------------------------------------------------
+        function handleWithdrawMethodChange() {
+            const methodEl = document.getElementById('withdraw-method');
+            const upiField = document.getElementById('withdraw-upi-field');
+            const bankFields = document.getElementById('withdraw-bank-fields');
+            const upiInput = document.getElementById('withdraw-upi-id');
+            const accInput = document.getElementById('withdraw-account-number');
+            const ifscInput = document.getElementById('withdraw-ifsc-code');
+
+            if (!methodEl || !upiField || !bankFields) return;
+            const isBank = methodEl.value === 'Bank Transfer';
+
+            upiField.classList.toggle('hidden', isBank);
+            bankFields.classList.toggle('hidden', !isBank);
+
+            if (upiInput) upiInput.required = !isBank;
+            if (accInput) accInput.required = isBank;
+            if (ifscInput) ifscInput.required = isBank;
+        }
+
+        function renderWithdrawView() {
+            if (!currentUser) return;
+
+            const addedAmt = Number(currentUser.totalDeposited) || 0;
+            const balAmt = Number(currentUser.balance) || 0;
+
+            const depositMet = addedAmt > 0;
+            const balanceMet = balAmt >= MIN_WITHDRAW_AMOUNT;
+            const isUnlocked = depositMet && balanceMet;
+
+            // Condition 1: Money Added to Account
+            const depPct = depositMet ? 100 : 0;
+            document.getElementById('cond-deposit-icon').textContent = depositMet ? '✅' : '🔒';
+            document.getElementById('cond-deposit-badge').textContent = depositMet ? 'Unlocked' : 'Required';
+            document.getElementById('cond-deposit-badge').className = depositMet
+                ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300'
+                : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300';
+            document.getElementById('cond-deposit-text').textContent = depositMet
+                ? `Added: ₹${addedAmt.toFixed(0)} (Add Money Completed)`
+                : 'Added: ₹0 (Paise add karna zaroori hai)';
+            document.getElementById('cond-deposit-pct').textContent = `${depPct}%`;
+            document.getElementById('cond-deposit-bar').style.width = `${depPct}%`;
+
+            // Condition 2: At least ₹200 Wallet Balance
+            const balPct = Math.min(100, Math.round((balAmt / MIN_WITHDRAW_AMOUNT) * 100));
+            document.getElementById('cond-balance-icon').textContent = balanceMet ? '✅' : '🔒';
+            document.getElementById('cond-balance-badge').textContent = balanceMet ? 'Unlocked' : 'Required';
+            document.getElementById('cond-balance-badge').className = balanceMet
+                ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300'
+                : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300';
+            document.getElementById('cond-balance-text').textContent = `Balance: ₹${balAmt.toFixed(2)} / ₹${MIN_WITHDRAW_AMOUNT}.00 required`;
+            document.getElementById('cond-balance-pct').textContent = `${balPct}%`;
+            document.getElementById('cond-balance-bar').style.width = `${balPct}%`;
+
+            // Withdraw Form Status
+            document.getElementById('withdraw-available-balance').textContent = `₹${balAmt.toFixed(2)}`;
+            const lockBanner = document.getElementById('withdraw-lock-banner');
+            const unlockBanner = document.getElementById('withdraw-unlock-banner');
+            const lockReason = document.getElementById('withdraw-lock-reason');
+            const submitBtn = document.getElementById('withdraw-submit-btn');
+
+            if (isUnlocked) {
+                lockBanner.classList.add('hidden');
+                unlockBanner.classList.remove('hidden');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Withdrawal Request';
+            } else {
+                lockBanner.classList.remove('hidden');
+                unlockBanner.classList.add('hidden');
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Locked — Complete Requirements First';
+
+                const missing = [];
+                if (!depositMet) missing.push('add money via Add Money tab');
+                if (!balanceMet) missing.push(`reach ₹${MIN_WITHDRAW_AMOUNT} balance (₹${Math.max(0, MIN_WITHDRAW_AMOUNT - balAmt).toFixed(2)} more needed)`);
+                lockReason.textContent = `Withdraw tabhi hoga jab aap ${missing.join(' aur ')}.`;
+            }
+        }
+
+        function handleWithdrawSubmit(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const addedAmt = Number(currentUser.totalDeposited) || 0;
+            const balAmt = Number(currentUser.balance) || 0;
+
+            if (addedAmt <= 0 || balAmt < MIN_WITHDRAW_AMOUNT) {
+                showToast(`Withdraw tabhi hoga jab paise add honge aur balance kam se kam ₹${MIN_WITHDRAW_AMOUNT} hoga.`, 'error');
+                renderWithdrawView();
+                return;
+            }
+
+            const method = document.getElementById('withdraw-method').value;
+            const amount = parseFloat(document.getElementById('withdraw-amount').value);
+            let destSummary = '';
+
+            if (method === 'Bank Transfer') {
+                const accNum = (document.getElementById('withdraw-account-number').value || '').trim();
+                const ifsc = (document.getElementById('withdraw-ifsc-code').value || '').trim().toUpperCase();
+                if (!/^\d{6,20}$/.test(accNum)) {
+                    showToast('Please enter a valid bank account number (6–20 digits).', 'error');
+                    return;
+                }
+                if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+                    showToast('Please enter a valid 11-character IFSC code.', 'error');
+                    return;
+                }
+                destSummary = `A/C: ${accNum}, IFSC: ${ifsc}`;
+            } else {
+                const upiId = (document.getElementById('withdraw-upi-id').value || '').trim();
+                if (!upiId.includes('@') || upiId.length < 4) {
+                    showToast('Please enter a valid UPI ID.', 'error');
+                    return;
+                }
+                destSummary = upiId;
+            }
+
+            if (isNaN(amount) || amount < MIN_WITHDRAW_AMOUNT) {
+                showToast(`Minimum withdrawal amount is ₹${MIN_WITHDRAW_AMOUNT}.`, 'error');
+                return;
+            }
+            if (amount > currentUser.balance) {
+                showToast('Insufficient wallet balance for this withdrawal.', 'error');
+                return;
+            }
+
+            currentUser.balance -= amount;
+            logTransaction(`Withdraw (${method}: ${destSummary})`, amount, 'debit');
+            const upiInput = document.getElementById('withdraw-upi-id');
+            const accInput = document.getElementById('withdraw-account-number');
+            const ifscInput = document.getElementById('withdraw-ifsc-code');
+            if (upiInput) upiInput.value = '';
+            if (accInput) accInput.value = '';
+            if (ifscInput) ifscInput.value = '';
+            document.getElementById('withdraw-amount').value = '';
+
+            persistCurrentUser();
+            renderWithdrawView();
+            renderHistoryView();
+            showToast(`Withdrawal request of ₹${amount.toFixed(0)} submitted via ${method}!`, 'success');
+        }
+
+        // -------------------------------------------------------------------
+        // HISTORY LOG RENDERING
+        // -------------------------------------------------------------------
+        function renderHistoryView() {
+            if (!currentUser) return;
+            const listEl = document.getElementById('history-list');
+            const badgeEl = document.getElementById('history-count-badge');
+            const items = currentUser.history || [];
+
+            badgeEl.textContent = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`;
+
+            if (items.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-10 text-slate-400 text-sm">
+                        No transactions yet. Play the Daily Quiz or Add Money to get started!
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = items
+                .map((tx) => {
+                    const isCredit = tx.type === 'credit';
+                    const isDebit = tx.type === 'debit';
+                    const amountColor = isCredit ? 'text-emerald-400' : isDebit ? 'text-rose-400' : 'text-slate-300';
+                    const prefix = isCredit ? '+₹' : isDebit ? '-₹' : '₹';
+                    const icon = isCredit ? '🟢' : isDebit ? '🔴' : '🔹';
+
+                    return `
+                        <div class="p-3.5 sm:p-4 rounded-2xl glass-subtle flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="text-lg shrink-0">${icon}</span>
+                                <div class="min-w-0">
+                                    <p class="text-xs sm:text-sm font-bold text-white truncate">${tx.title}</p>
+                                    <p class="text-[11px] text-slate-400">${tx.time}</p>
+                                </div>
+                            </div>
+                            <span class="text-sm sm:text-base font-black shrink-0 ${amountColor}">
+                                ${prefix}${Number(tx.amount).toFixed(tx.amount % 1 === 0 ? 0 : 2)}
+                            </span>
+                        </div>
+                    `;
+                })
+                .join('');
+        }
+
+        // -------------------------------------------------------------------
+        // INITIALIZATION ON WINDOW LOAD & MOBILE SHARE SUPPORT
+        // -------------------------------------------------------------------
+        function encodeUserForShare(userObj) {
+            try {
+                const jsonStr = JSON.stringify(userObj);
+                return btoa(unescape(encodeURIComponent(jsonStr)));
+            } catch (err) {
+                console.error('Share encode failed:', err);
+                return '';
+            }
+        }
+
+        function decodeUserFromShare(encodedStr) {
+            try {
+                const jsonStr = decodeURIComponent(escape(atob(encodedStr)));
+                const parsed = JSON.parse(jsonStr);
+                return parsed && typeof parsed === 'object' && parsed.id ? parsed : null;
+            } catch (err) {
+                console.error('Share decode failed:', err);
+                return null;
+            }
+        }
+
+        function getShareablePhoneUrl() {
+            if (!currentUser) return window.location.href;
+            const token = encodeUserForShare(currentUser);
+            const url = new URL(window.location.href);
+            url.searchParams.set('profile', token);
+            return url.toString();
+        }
+
+        function copyPhoneShareLink() {
+            const shareUrl = getShareablePhoneUrl();
+            const tempInput = document.createElement('input');
+            tempInput.value = shareUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('Phone share link copy ho gaya! Kisi bhi phone ke browser mein open karein.', 'success');
+            } catch (err) {
+                showToast(`Share link: ${shareUrl}`, 'info');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function registerMobileManifest() {
+            try {
+                const manifest = {
+                    name: 'QuizCash Pro',
+                    short_name: 'QuizCash',
+                    start_url: window.location.href,
+                    display: 'standalone',
+                    background_color: '#070b14',
+                    theme_color: '#10b981',
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                const manifestUrl = URL.createObjectURL(blob);
+                let link = document.querySelector('link[rel="manifest"]');
+                if (!link) {
+                    link = document.createElement('link');
+                    link.rel = 'manifest';
+                    document.head.appendChild(link);
+                }
+                link.href = manifestUrl;
+            } catch (err) {
+                console.error('Manifest setup skipped:', err);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            registerMobileManifest();
+            updateDepositCalculator();
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const sharedProfileToken = params.get('profile');
+                const users = loadUsersMap();
+
+                if (sharedProfileToken) {
+                    const importedUser = decodeUserFromShare(sharedProfileToken);
+                    if (importedUser) {
+                        users[importedUser.id] = importedUser;
+                        saveUsersMap(users);
+                        currentUser = importedUser;
+                        localStorage.setItem(STORAGE_SESSION_KEY, currentUser.id);
+                        launchMainApp();
+                        showToast(`Profile "${currentUser.name}" is phone par load ho gaya!`, 'success');
+                        return;
+                    }
+                }
+
+                const savedSessionId = localStorage.getItem(STORAGE_SESSION_KEY);
+                if (savedSessionId && users[savedSessionId]) {
+                    currentUser = users[savedSessionId];
+                    launchMainApp();
+                }
+            } catch (err) {
+                console.error('Session restore failed:', err);
+            }
+        });
+    </script>
+</body>
+</html>
